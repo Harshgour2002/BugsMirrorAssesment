@@ -57,7 +57,7 @@ class componentAnalyzerImpl(private val context: Context) : componentAnalyzer {
                 }
 
             } catch (e: Exception) {
-                // ignore crashes
+                print("Exception occurred ${e.message.toString()}")
             }
         }
 

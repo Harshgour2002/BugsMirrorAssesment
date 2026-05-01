@@ -56,4 +56,9 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation(project(":compactAnalyzer"))
+    // Standard Material Icons
+    implementation(libs.androidx.compose.material.icons.core)
+
+    // Extended Material Icons (Required for Shield and many others)
+    implementation(libs.androidx.compose.material.icons.extended)
 }

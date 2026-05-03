@@ -22,8 +22,9 @@ android {
     }
 
     buildTypes {
-        release {
-            isMinifyEnabled = false
+            release {
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -55,10 +56,7 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    implementation(project(":compactAnalyzer"))
-    // Standard Material Icons
     implementation(libs.androidx.compose.material.icons.core)
-
-    // Extended Material Icons (Required for Shield and many others)
     implementation(libs.androidx.compose.material.icons.extended)
+    implementation(project(":compactAnalyzer"))
 }

@@ -1,9 +1,6 @@
 import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
+import android.graphics.*
 import android.util.AttributeSet
 import android.view.View
 
@@ -16,26 +13,21 @@ class RiskGaugeView @JvmOverloads constructor(
     private var score = 0
     private var sweepAngle = 0f
 
-    private val strokeWidth = 30f
-
-    private val backgroundPaint = Paint().apply {
+    private val bgPaint = Paint().apply {
         color = Color.LTGRAY
         style = Paint.Style.STROKE
-        this.strokeWidth = this@RiskGaugeView.strokeWidth
+        strokeWidth = 25f
         isAntiAlias = true
-        strokeCap = Paint.Cap.ROUND
     }
 
     private val progressPaint = Paint().apply {
         style = Paint.Style.STROKE
-        this.strokeWidth = this@RiskGaugeView.strokeWidth
+        strokeWidth = 25f
         isAntiAlias = true
-        strokeCap = Paint.Cap.ROUND
     }
 
     private val textPaint = Paint().apply {
-        color = Color.BLACK
-        textSize = 50f
+        textSize = 45f
         textAlign = Paint.Align.CENTER
         isAntiAlias = true
     }
@@ -43,44 +35,40 @@ class RiskGaugeView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
-        val padding = 60f
-
-        val rect = RectF(
-            padding,
-            padding,
-            width - padding,
-            height - padding
-        )
+        val rect = RectF(40f, 40f, width - 40f, height - 40f)
 
         // background arc
-        canvas.drawArc(rect, 180f, 180f, false, backgroundPaint)
+        canvas.drawArc(rect, 180f, 180f, false, bgPaint)
 
-        // simple color logic
-        progressPaint.color = when {
+        // risk color
+        val color = when {
             score < 30 -> Color.GREEN
             score < 70 -> Color.YELLOW
             else -> Color.RED
         }
+
+        progressPaint.color = color
+        textPaint.color = color
 
         // progress arc
         canvas.drawArc(rect, 180f, sweepAngle, false, progressPaint)
 
         // score text
         canvas.drawText(
-            "Score: $score",
+            "Score $score",
             width / 2f,
-            height / 2f,
+            height / 2f + 15f,
             textPaint
         )
     }
 
-    fun setScore(newScore: Int) {
-        score = newScore
+    fun setScore(score: Int) {
+        this.score = score
 
         val targetAngle = (score / 100f) * 180f
 
         ValueAnimator.ofFloat(0f, targetAngle).apply {
-            duration = 1000
+            duration = 800
             addUpdateListener {
                 sweepAngle = it.animatedValue as Float
                 invalidate()

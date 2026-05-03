@@ -2,15 +2,14 @@ package com.example.compactanalyzerapplication
 
 import RiskGaugeView
 import VulnerableAppInfo
-import android.R.color.white
 import android.os.Bundle
-import android.provider.CalendarContract
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.Icon // Correct for Material 3
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,17 +27,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -56,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.VerticalAlignmentLine
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,208 +83,173 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(viewModel: MainViewModel) {
+
     val state by viewModel.state.collectAsState()
 
     var isLoading by remember { mutableStateOf(false) }
     var resultList by remember { mutableStateOf<List<VulnerableAppInfo>>(emptyList()) }
     var score by remember { mutableStateOf(0) }
 
-    val skyBlue = Color(0xFF0288D1)
-    val sunnyYellow = Color(0xFFFFD54F)
-    val softBackground = Color(0xFFF7F9FA)
-    val deepText = Color(0xFF1A1C1E) // High-contrast dark color for text
-
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Security Insights", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.White,
-                    titleContentColor = skyBlue
-                )
+                title = {
+                    Text("Security Insights", fontWeight = FontWeight.Bold)
+                }
             )
         }
     ) { paddingValues ->
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(softBackground)
                 .padding(paddingValues)
-                .padding(horizontal = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(16.dp)
         ) {
+
+            //Gauge
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+            AndroidView(
+                factory = { context -> RiskGaugeView(context) },
+                update = { it.setScore(score) },
+                modifier = Modifier
+                    .width(250.dp)
+                    .height(200.dp)
+            )
+        }
+
             Spacer(modifier = Modifier.height(16.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(28.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            //Button
+            Button(
+                onClick = {
+                    isLoading = true
+                    resultList = emptyList()
+                    viewModel.scan()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "Safety Score",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.DarkGray, // Darker gray for better readability
-                        fontWeight = FontWeight.SemiBold
-                    )
-
-                    AndroidView(
-                        factory = { context -> RiskGaugeView(context) },
-                        update = { it.setScore(score) },
-                        modifier = Modifier
-                            .size(160.dp)
-                            .padding(vertical = 12.dp)
-                    )
-
-                    Button(
-                        onClick = {
-                            isLoading = true
-                            resultList = emptyList()
-                            viewModel.scan()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp), // Slightly taller for better touch target
-                        shape = RoundedCornerShape(16.dp),
-                        enabled = !isLoading,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = skyBlue,
-                            contentColor = Color.White // Explicit high-contrast content
-                        )
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White)
-                        } else {
-                            Icon(Icons.Default.Refresh, contentDescription = null)
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                "Check Device Status",
-                                fontSize = 18.sp, // Larger font
-                                fontWeight = FontWeight.ExtraBold // Stronger weight
-                            )
-                        }
-                    }
-                }
+                Text("Start Scan")
             }
-            Spacer(modifier = Modifier.height(32.dp))
 
-            // 2. Simple Results List
-            Box(modifier = Modifier.fillMaxSize()) {
-                if (!isLoading && resultList.isEmpty()) {
-                    // Friendly Empty State
-                    Column(
-                        modifier = Modifier.align(Alignment.Center).padding(bottom = 40.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            Icons.Default.Lightbulb,
-                            contentDescription = null,
-                            modifier = Modifier.size(60.dp),
-                            tint = sunnyYellow
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text("Everything looks great!", color = Color.DarkGray)
-                    }
-                } else {
-                    LazyColumn(
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(bottom = 20.dp)
-                    ) {
-                        items(resultList) { app ->
-                            AppInsightItem(app)
-                        }
-                    }
+            Spacer(modifier = Modifier.height(16.dp))
+
+            //Loading
+            if (isLoading) {
+                CircularProgressIndicator()
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            //Results
+            LazyColumn {
+                items(resultList) { app ->
+                    ExpandableAppItem(app)
                 }
             }
         }
     }
 
+    //Observe Flow (IMPORTANT FIX)
     LaunchedEffect(state) {
-        state?.onSuccess { list ->
-            isLoading = false
-            resultList = list
-            score = viewModel.getRiskScore(list)
+        state?.let { result ->
+            isLoading = true
+
+            result.onSuccess { list ->
+                isLoading = false
+                resultList = list
+                score = viewModel.getRiskScore(list)
+            }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AppInsightItem(app: VulnerableAppInfo) {
-    val activityColor = Color(0xFFE3F2FD)
-    val activityText = Color(0xFF1565C0)
+fun ExpandableAppItem(app: VulnerableAppInfo) {
 
-    val serviceColor = Color(0xFFFFFDE7)
-    val serviceText = Color(0xFFF57F17)
+    var expanded by remember { mutableStateOf(false) }
 
-    val receiverColor = Color(0xFFF1F8E9)
-    val receiverText = Color(0xFF2E7D32)
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = Color.White,
-        shape = RoundedCornerShape(16.dp), // Slightly tighter corners for smaller text
-        shadowElevation = 2.dp
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp),
+        shape = RoundedCornerShape(12.dp)
     ) {
+
         Column(
-            modifier = Modifier.padding(16.dp), // Balanced padding for smaller text
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .clickable { expanded = !expanded }
+                .padding(12.dp)
         ) {
+
+            //App Name
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
             Text(
                 text = app.appName,
-                // Reduced from headlineSmall to titleMedium
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1A1C1E)
+                modifier = Modifier.weight(1f)
             )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (app.exportedActivities.isNotEmpty()) {
-                    ComponentBadge("Activities", app.exportedActivities.size, activityColor, activityText)
-                }
-                if (app.exportedServices.isNotEmpty()) {
-                    ComponentBadge("Services", app.exportedServices.size, serviceColor, serviceText)
-                }
-                if (app.exportedReceivers.isNotEmpty()) {
-                    ComponentBadge("Receivers", app.exportedReceivers.size, receiverColor, receiverText)
-                }
+                Icon(
+                    imageVector = if (expanded)
+                        Icons.Default.KeyboardArrowUp
+                    else
+                        Icons.Default.KeyboardArrowDown,
+                    contentDescription = "Expand",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
             }
-        }
-    }
-}
 
-@Composable
-fun ComponentBadge(label: String, count: Int, containerColor: Color, contentColor: Color) {
-    Surface(
-        color = containerColor,
-        shape = RoundedCornerShape(8.dp) // Slightly smaller radius
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp), // Slimmer vertical padding
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "$count",
-                // Reduced to bodyMedium
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = contentColor
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = label,
-                // Reduced to labelMedium for a clean, compact look
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Medium,
-                color = contentColor
-            )
+            Spacer(modifier = Modifier.height(6.dp))
+
+            //Counts
+
+                Text(
+                    text = "Activities: ${app.exportedActivities.size}, " +
+                            "Services: ${app.exportedServices.size}, " +
+                            "Receivers: ${app.exportedReceivers.size}"
+                )
+
+
+                if (expanded) {
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Activities
+                    if (app.exportedActivities.isNotEmpty()) {
+                        Text("Activities:", fontWeight = FontWeight.SemiBold)
+                        app.exportedActivities.forEach {
+                            Text("• $it", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+
+                    // Services
+                    if (app.exportedServices.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text("Services:", fontWeight = FontWeight.SemiBold)
+                        app.exportedServices.forEach {
+                            Text("• $it", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+
+                    // Receivers
+                    if (app.exportedReceivers.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text("Receivers:", fontWeight = FontWeight.SemiBold)
+                        app.exportedReceivers.forEach {
+                            Text("• $it", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+
         }
     }
 }

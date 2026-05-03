@@ -1,6 +1,7 @@
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -11,57 +12,92 @@ import kotlin.math.min
 class componentAnalyzerImpl(private val context: Context) : componentAnalyzer {
 
     override fun scanVulnerableComponents(): Flow<Result<List<VulnerableAppInfo>>> = flow {
-        emit(Result.success(emptyList())) // loading
+
+        // initial loading state
+        emit(Result.success(emptyList()))
 
         val result = mutableListOf<VulnerableAppInfo>()
+        val packageManager = context.packageManager
 
-        val pm = context.packageManager
+        val installedApps =
+            packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
 
-        val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-
-        apps.forEach { app ->
+        for (app in installedApps) {
 
             // skip system apps
-            if ((app.flags and ApplicationInfo.FLAG_SYSTEM) != 0) return@forEach
+            val isSystemApp = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            if (isSystemApp) continue
 
             try {
-                val packageInfo = pm.getPackageInfo(
+                val packageInfo = packageManager.getPackageInfo(
                     app.packageName,
                     PackageManager.GET_ACTIVITIES or
                             PackageManager.GET_SERVICES or
                             PackageManager.GET_RECEIVERS
                 )
 
-                val activities = packageInfo.activities
-                    ?.filter { it.exported && it.permission == null }
-                    ?.map { it.name } ?: emptyList()
+                val activityList = mutableListOf<String>()
+                val serviceList = mutableListOf<String>()
+                val receiverList = mutableListOf<String>()
 
-                val services = packageInfo.services
-                    ?.filter { it.exported && it.permission == null }
-                    ?.map { it.name } ?: emptyList()
+                // Activities
+                if (packageInfo.activities != null) {
+                    for (activity in packageInfo.activities) {
+                        if (activity.exported && activity.permission == null) {
+                            activityList.add(activity.name)
+                        }
+                    }
+                }
 
-                val receivers = packageInfo.receivers
-                    ?.filter { it.exported && it.permission == null }
-                    ?.map { it.name } ?: emptyList()
+                // Services
+                if (packageInfo.services != null) {
+                    for (service in packageInfo.services) {
+                        if (service.exported && service.permission == null) {
+                            serviceList.add(service.name)
+                        }
+                    }
+                }
 
-                if (activities.isNotEmpty() || services.isNotEmpty() || receivers.isNotEmpty()) {
-                    result.add(
-                        VulnerableAppInfo(
-                            packageName = app.packageName,
-                            appName = pm.getApplicationLabel(app).toString(),
-                            exportedActivities = activities,
-                            exportedServices = services,
-                            exportedReceivers = receivers
-                        )
+                // Receivers
+                if (packageInfo.receivers != null) {
+                    for (receiver in packageInfo.receivers) {
+                        if (receiver.exported && receiver.permission == null) {
+                            receiverList.add(receiver.name)
+                        }
+                    }
+                }
+
+                if (activityList.isNotEmpty() ||
+                    serviceList.isNotEmpty() ||
+                    receiverList.isNotEmpty()
+                ) {
+
+                    val appInfo = VulnerableAppInfo(
+                        packageName = app.packageName,
+                        appName = packageManager.getApplicationLabel(app).toString(),
+                        exportedActivities = activityList,
+                        exportedServices = serviceList,
+                        exportedReceivers = receiverList
+                    )
+
+                    result.add(appInfo)
+
+                    emit(Result.success(result.toList()))
+
+                    Log.d(
+                        "SCAN",
+                        "Found: ${appInfo.appName} -> A:${activityList.size}, S:${serviceList.size}, R:${receiverList.size}"
                     )
                 }
 
             } catch (e: Exception) {
-                print("Exception occurred ${e.message.toString()}")
+                Log.e("SCAN_ERROR", "Error scanning ${app.packageName}", e)
             }
         }
 
-        emit(Result.success(result))
+        emit(Result.success(result.toList()))
+
+        Log.d("SCAN_DONE", "Total vulnerable apps: ${result.size}")
 
     }.flowOn(Dispatchers.IO)
 
